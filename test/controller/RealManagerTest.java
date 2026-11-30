@@ -67,7 +67,7 @@ final class RealManagerTest{
     @Override public Coordinator.State check(Path folder){ return coordinator(folder).check(folder); }
     @Override public Path stdLibBase(){ return ResolveResource.stLibPath; }
     @Override public Path baseCache(){ return RealManagerTest.baseCache(); }
-    @Override public void associate(List<Icon> captured, List<String> taken, List<Project.Claimant> preloads){}
+    @Override public void associate(List<Icon> captured, List<String> taken){}
     @Override public void connect(Path eclipse, Path managerDir){ throw Bug.unreachable(); }
   }
   private final List<String> exits= Collections.synchronizedList(new ArrayList<>());
