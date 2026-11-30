@@ -83,7 +83,7 @@ public final class Manager{
     Coordinator.State check(Path folder);
     Path stdLibBase();
     Path baseCache();
-    void associate(List<Icon> captured, List<String> taken, List<Project.Claimant> preloads);
+    void associate(List<Icon> captured, List<String> taken);
     void connect(Path eclipse, Path managerDir);
   }
   public interface Exit{
@@ -317,9 +317,8 @@ public final class Manager{
   }
   private void associate(List<Icon> captured, List<String> taken){
     Fs.reqDir(dir, "the manager folder");
-    tools.associate(captured, taken, preloads().toList());
+    tools.associate(captured, taken);
   }
-  private Stream<Project.Claimant> preloads(){ return projects().stream().filter(p -> !(p.job() instanceof Job.Compile)).flatMap(p -> Project.preloads(p.folder(), p.alias(), p.claims())); }
   private List<Icon> captured(List<String> reserve){
     var claimed= Project.claimed(projects());
     var all= new TreeSet<>(numbered);

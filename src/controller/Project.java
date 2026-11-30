@@ -85,9 +85,6 @@ public record Project(Entry entry, Facts facts, Optional<MainsInfo> mains, Mains
     return info.mains().entrySet().stream()
       .flatMap(e -> Stream.concat(claimants(folder, alias, e.getKey(), e.getValue().shortcuts(), "Shortcut"), claimants(folder, alias, e.getKey(), e.getValue().openWiths(), "OpenWith")));
   }
-  static Stream<Claimant> preloads(Path folder, String alias, MainsInfo info){
-    return info.mains().entrySet().stream().flatMap(e -> claimants(folder, alias, e.getKey(), e.getValue().icons(), "PreLoadIcon"));
-  }
   private static Stream<Claimant> claimants(Path folder, String alias, String main, List<MainsInfo.Claim> cs, String kind){ return cs.stream().map(c -> new Claimant(folder, alias, main, kind, c)); }
   public static Map<String,List<Claimant>> claimed(List<Project> projects){
     return projects.stream().flatMap(p -> claimants(p.folder(), p.alias(), p.claims))

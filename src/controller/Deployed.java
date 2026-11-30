@@ -10,7 +10,6 @@ import coordinator.Coordinator;
 import core.E.Literal;
 import core.OtherPackages;
 import fileAssociations.Icon;
-import fileAssociations.WindowIcon;
 import naiveBackend.BackendTools;
 import tools.ChildJvm;
 import tools.JavacTool;
@@ -47,11 +46,8 @@ public final class Deployed implements Manager.Tools{
   }
   @Override public Path stdLibBase(){ return stdLib("base"); }
   @Override public Path baseCache(){ return stdLib("baseCache"); }
-  @Override public void associate(List<Icon> captured, List<String> taken, List<Project.Claimant> preloads){
-    mainCoordinator.Main.reconcile(Association.launcher(), "Fearless Manager", captured, taken, preloads.stream().map(Deployed::window).toList(), Association.iconFile(), Violation::associationsAmbiguous);
-  }
-  private static WindowIcon window(Project.Claimant c){
-    return new WindowIcon(Association.deskId(c.folder(), c.main())+"-"+c.claim().icon(), c.main().substring(c.main().lastIndexOf('.')+1), c.folder(), c.png());
+  @Override public void associate(List<Icon> captured, List<String> taken){
+    mainCoordinator.Main.reconcile(Association.launcher(), "Fearless Manager", captured, taken, Association.iconFile(), Violation::associationsAmbiguous);
   }
   @Override public void connect(Path eclipse, Path managerDir){
     Eclipse.connect(eclipse, appDir().resolve("eclipsePlugin"), Main.programDir(), Association.launcher(), managerDir, stdLib("baseCache"));

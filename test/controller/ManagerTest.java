@@ -109,7 +109,7 @@ public class Child{
 """);
     Fs.runTool("javac", List.of("-d", classes.toString(), "-cp", PathClassLoader.jar().toString(), src.toString()));
   }
-  record Fake(Function<Path,Optional<MainsInfo>> read, Map<String,String> infos, List<List<Icon>> associated, List<List<String>> takes, List<List<String>> windows, Map<String,String> held, List<String> kept, List<String> identities, List<Path> connected, List<Registry.Grants> granted, List<Runnable> refusing) implements Manager.Tools{
+  record Fake(Function<Path,Optional<MainsInfo>> read, Map<String,String> infos, List<List<Icon>> associated, List<List<String>> takes, Map<String,String> held, List<String> kept, List<String> identities, List<Path> connected, List<Registry.Grants> granted, List<Runnable> refusing) implements Manager.Tools{
     /// Writes the cache of the infos of the project; each extension written @@fapp or @@ffile is the autoselected extension of the previous cache, else is asked to the manager, as Coordinator.compile does.
     @Override public ChildJvm compile(Path folder, String alias, Consumer<String> out){
       if (folder.getFileName().toString().equals("nojvm")){ throw new UncheckedIOException(new IOException("Cannot run program \"java\": error=2, No such file or directory")); }
@@ -140,12 +140,10 @@ public class Child{
     @Override public Coordinator.State check(Path folder){ return FakeCache.check(folder, read); }
     @Override public Path stdLibBase(){ return LocalResources.stLibPath; }
     @Override public Path baseCache(){ return classes.resolve("baseCache"); }
-    @Override public void associate(List<Icon> captured, List<String> taken, List<Project.Claimant> preloads){
+    @Override public void associate(List<Icon> captured, List<String> taken){
       captured.stream().map(Icon::png).distinct().forEach(png -> Fs.of(() -> Files.readAllBytes(png)));
-      preloads.forEach(c -> Fs.of(() -> Files.readAllBytes(c.png())));
       associated.add(captured);
       takes.add(taken);
-      windows.add(preloads.stream().map(c -> c.label()+" "+c.claim().icon()).toList());
       if (identities.size() > 1){ throw Violation.associationsAmbiguous(String.join("\n", identities)); }
       var blocked= captured.stream().map(Icon::extension).filter(e -> held.containsKey(e) && !taken.contains(e)).collect(Collectors.toMap(e -> e, held::get, (a,_) -> a, LinkedHashMap::new));
       if (!blocked.isEmpty()){ refusing.forEach(Runnable::run); throw new mainCoordinator.Main.Held(blocked, true); }
@@ -189,7 +187,6 @@ public class Child{
   private final Map<String,String> infos= new HashMap<>();
   private final List<List<Icon>> associated= Collections.synchronizedList(new ArrayList<>());
   private final List<List<String>> takes= Collections.synchronizedList(new ArrayList<>());
-  private final List<List<String>> windows= Collections.synchronizedList(new ArrayList<>());
   private final Map<String,String> held= new HashMap<>();
   private final List<String> kept= new ArrayList<>();
   private final List<String> identities= new ArrayList<>();
@@ -215,7 +212,7 @@ public class Child{
       @Override public void fail(Throwable problem){ failures.add(problem); }
     };
     Fs.ensureDir(dir.resolve("manager"));
-    var res= new Manager(dir.resolve("manager"), new Fake(read, infos, associated, takes, windows, held, kept, identities, connected, granted, refusing), v, exit);
+    var res= new Manager(dir.resolve("manager"), new Fake(read, infos, associated, takes, held, kept, identities, connected, granted, refusing), v, exit);
     managers.add(res);
     return res;
   }
@@ -1879,7 +1876,7 @@ The desktop opens those files with other programs:
   private static String releasing(String... lines){ return question(managerMessages.Report.releasing, lines); }
   private static List<String> questions(String... lines){ return List.of(question("ends Fearless", lines)); }
   private static String merged(String... infos){ return Stream.of(infos).map(i -> i.strip().substring(1, i.strip().length()-1)).collect(Collectors.joining(", ", "{", "}\n")); }
-  /// The preloaded icons are the icons of the claims, as the Coordinator records them.
+  /// The icons of a main are the icons of its claims, as the Coordinator records them.
   private static String info(String main, String shortcuts, String openWiths){
     var icons= Pattern.compile("\\[\"([^\"]+)\", \"([^\"]*)\", \"([^\"]*)\", \"([^\"]*)\", ").matcher(shortcuts+openWiths).results().map(r -> claim(r.group(1), r.group(2), r.group(3), r.group(4), "").replace("\"@@\"", "\"\"")).distinct().collect(Collectors.joining(", "));
     return "{\""+main+"\": [["+shortcuts.replace("@@\"", "@@fapp\"")+"], ["+openWiths.replace("@@\"", "@@ffile\"")+"], ["+icons+"]]}\n";
@@ -2213,14 +2210,12 @@ Some files inside the project "hello" were updated while main "hello.Slow" was r
     code(m, dir, "world");
     infos.put("slowhello", info("hello.Hello", claim("base.IconsConflict", "icons/conflict.png", "", "", "fapp123"), ""));
     compiled(m, "slowhello");
-    assertEquals(List.of("slowhello::hello.Hello base.IconsConflict"), windows.getLast());
     infos.put("slowhello", info("hello.Hello", "", ""));
     touch(hello);
     send(m, "Compile", "slowhello");
     until(m, _ -> view.out(hello).contains("answered"));
     send(m, "Forget", "world");
     assertEquals(List.of(".fapp123 slowhello/.fearless_out/icons/_base/icons/conflict.png"), wanted(dir));
-    assertEquals(List.of(), windows.getLast());
     idle(m);
     assertEquals(List.of(), wanted(dir));
   }
